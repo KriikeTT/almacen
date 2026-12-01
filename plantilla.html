@@ -243,8 +243,37 @@ const titulo = s => s.toLowerCase().replace(/(^|[\s\/(-])(\p{L})/gu, (m, a, b) =
   .replace(/\bSuv\b/g, "SUV");
 
 const normCod = c => { const m = N(c).match(/\b(CM|BK)-\s*([A-Z]*\d+)/); return m ? m[1] + "-" + m[2] : ""; };
-const limpiaVeh = v => v.replace(/\s+(2F|3F)\b/gi, " ").replace(/\s+\d{4}\s*\+\s*$/, "").replace(/\s+/g, " ").trim();
-const MODELOS = DATA.modelos.map(([veh, filas, cod, anio, est]) => ({ veh: titulo(limpiaVeh(veh)), filas, cod: normCod(cod), anio, est: N(est) }));
+const limpiaVeh = v => v.replace(/\s+(2F|3F)\b/gi, " ").replace(/\bTODAS LAS \w+/gi, " ").replace(/\(\s+/g, "(").replace(/\s+\)/g, ")").replace(/\b(19|20)\d\d\s*(\+|(-|al)\s*(19|20)\d\d)?/gi, " ").replace(/\s+/g, " ").trim();
+// Año corto: "2016 al 2027 TODAS LAS HILUX" -> "2016-2027", "2022+ GASOLINERO" -> "2022+"
+const anioCorto = a => {
+  const s = String(a || ""), r = s.match(/((?:19|20)\d\d)\s*(?:al|-|–|a)\s*((?:19|20)\d\d)/i);
+  if (r) return `${r[1]}-${r[2]}`;
+  const m = s.match(/((?:19|20)\d\d)\s*(\+)?/);
+  return m ? m[1] + (m[2] || "") : "";
+};
+const MODELOS = DATA.modelos.map(([veh, filas, cod, anio, est]) => ({ veh: titulo(limpiaVeh(veh)), filas, cod: normCod(cod), anio, corto: anioCorto(anio), est: N(est) }));
+MODELOS.forEach(m => m.nombre = m.corto ? `${m.veh} ${m.corto}` : m.veh);
+
+/* Para las ubicaciones sin código en el Excel: busca el modelo por su nombre (y año si lo trae) */
+const MARCAS = /\b(TOYOTA|KIA|HYUNDAI|CHEVROLET|NISSAN|MAZDA|DFSK|CHANGAN|GREAT WALL|CHERY|FORD|SUZUKI|GEELY|MITSUBISHI|HONDA|RENAULT|SUBARU|JETOUR)\b/g;
+const RUIDO = /\b(TODAS|LAS|VERSION|MECANICA|MECANICO|AUTOMATICO|AUTOMATICA|PASSENGER|4X2|SEDAN)\b/g;
+const palabras = s => [...new Set(N(s).replace(/K3CROSS/g, "K3 CROSS").replace(/[\/()+,-]/g, " ").split(" ").filter(w => w && !/^(19|20)\d\d$/.test(w)))];
+// Núcleo = palabras antes del primer "/" (lo que va después son variantes: no restan si faltan)
+const NUCLEO = MODELOS.map(m => palabras(N(m.veh).split("/")[0].replace(MARCAS, " ").replace(RUIDO, " ")));
+function modeloPorNombre(txt) {
+  const w = new Set(palabras(txt)), anio = (N(txt).match(/\b((?:19|20)\d\d)\b/) || [])[1];
+  const tercera = /\b3F\b/.test(N(txt));
+  let mejor = null;
+  MODELOS.forEach((m, k) => {
+    const nuc = NUCLEO[k];
+    if (!nuc.length || !w.has(nuc[0])) return;
+    const ok = nuc.filter(x => w.has(x)).length;
+    const p = [ok - 0.5 * (nuc.length - ok), anio && m.anio.startsWith(anio) ? 1 : 0, m.cod ? 0 : 1, (m.filas === "3F") === tercera ? 1 : 0];
+    const gana = () => { for (let i = 0; i < p.length; i++) if (p[i] !== mejor.p[i]) return p[i] > mejor.p[i]; return false; };
+    if (!mejor || gana()) mejor = { m, p };
+  });
+  return mejor ? mejor.m : null;
+}
 const porCod = {};
 MODELOS.forEach(m => { if (m.cod) (porCod[m.cod] = porCod[m.cod] || []).push(m); });
 
@@ -277,14 +306,15 @@ DATA.anaqueles.forEach(([an, niv, txt]) => {
   NIVELES[an] = Math.max(NIVELES[an] || 0, niv);
   partes(txt).forEach(p => {
     const cods = codigosDe(p);
-    const vehs = cods.flatMap(c => porCod[c] || []);
+    let vehs = cods.flatMap(c => porCod[c] || []), porNombre = null;
+    if (!vehs.length && !cods.length) { porNombre = modeloPorNombre(p); if (porNombre) { vehs = [porNombre]; if (porNombre.cod) cods.push(porNombre.cod); } }
     const nombre = titulo(nombreDe(p));
-    const vehNombre = [...new Set(vehs.map(v => v.veh))].join(" / ");
+    const vehNombre = [...new Set(vehs.map(v => v.nombre))].join(" / ");
     ITEMS.push({
       i: ITEMS.length, an, niv, txt: p, piezas: piezasDe(p), cods, vehs,
       nombre: vehNombre || nombre || p,
-      clave: cods.length ? cods[0] : "N:" + N(nombre).replace(/\b\d{4}\s*(\+|-\s*\d{4})?/g, "").replace(/\s+/g, " ").trim(),
-      buscar: N([p, nombre, ...vehs.map(v => `${v.veh} ${v.anio} ${v.filas}`)].join(" ")),
+      clave: cods.length ? cods[0] : porNombre ? (porNombre.cod || "M:" + porNombre.nombre) : "N:" + N(nombre),
+      buscar: N([p, nombre, vehNombre, ...vehs.map(v => `${v.veh} ${v.cod} ${v.anio} ${v.filas}`)].join(" ")),
     });
   });
 });
@@ -325,9 +355,9 @@ function buscar() {
   });
   const lista = [...grupos.values()].sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
   // Modelos del catálogo que coinciden pero no están en ningún anaquel
-  const fuera = tokens.length && !filtro ? MODELOS.filter(m => tokens.every(t => N(`${m.veh} ${m.cod} ${m.anio} ${m.filas}`).includes(t))
+  const fuera = tokens.length && !filtro ? MODELOS.filter(m => tokens.every(t => N(`${m.nombre} ${m.cod} ${m.anio} ${m.filas}`).includes(t))
     && !(m.cod && enAlmacen.has(m.cod))
-    && !hits.some(h => N(h.nombre).includes(N(m.veh)) || N(m.veh).includes(N(h.nombre)))) : [];
+    && !ITEMS.some(h => h.vehs.includes(m))) : [];
 
   pintarLista(lista, fuera, hits.length, tokens.length || filtro);
   pintarMapa(hits);
@@ -362,7 +392,7 @@ function pintarLista(grupos, fuera, nHits, hayFiltro) {
   }).join("");
   if (fuera.length) {
     html += `<p class="sub">En el catálogo, pero no figura en el almacén</p>` + fuera.map(m =>
-      `<article class="prod catalogo"><h3>${esc(m.veh)}</h3><div class="meta">${m.cod ? `<span class="cod">${esc(m.cod)}</span>` : ""}<span>${esc(m.filas)}</span>${m.anio ? `<span>${esc(m.anio)}</span>` : ""}${badge(m.est)}</div></article>`).join("");
+      `<article class="prod catalogo"><h3>${esc(m.nombre)}</h3><div class="meta">${m.cod ? `<span class="cod">${esc(m.cod)}</span>` : ""}<span>${esc(m.filas)}</span>${m.anio ? `<span>${esc(m.anio)}</span>` : ""}${badge(m.est)}</div></article>`).join("");
   }
   if (!grupos.length && !fuera.length) html = `<div class="vacio">No encontramos “${esc($("q").value)}”.<br>Prueba con el código (ej. 507) o solo el modelo (ej. yaris).</div>`;
   L.innerHTML = html;
@@ -450,7 +480,7 @@ const SUG = (() => {
     const piezas = ["DI", "DD", "2F", "3F", "COMPLETO"].filter(p => g.some(x => x.piezas.includes(p)));
     add(g[0].nombre, g[0].cods[0] || "", `${g.length} ubicaci${g.length === 1 ? "ón" : "ones"}${piezas.length ? " · " + piezas.map(pzTexto).join(", ") : ""}`);
   });
-  MODELOS.forEach(mo => add(mo.veh, mo.cod, mo.cod && enAlmacen.has(mo.cod) ? "" : "No figura en el almacén"));
+  MODELOS.forEach(mo => add(mo.nombre, mo.cod, mo.cod && enAlmacen.has(mo.cod) ? "" : "No figura en el almacén"));
   return [...m.values()];
 })();
 const sug = $("sug");
