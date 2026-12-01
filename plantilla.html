@@ -1,0 +1,448 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Almacén Luxury Skincar's</title>
+<meta name="description" content="Ubica en qué anaquel y nivel están los pisos del almacén.">
+<meta name="theme-color" content="#0b0d0f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Almacén LS">
+<link rel="icon" href="__LOGO__">
+<link rel="apple-touch-icon" href="__LOGO__">
+<style>
+  :root{
+    --brand-black:#0b0d0f; --brand-green:#22d36b; --brand-blue:#1f6fe0; --brand-silver:#9aa4ad;
+    --bg:#eef1f4; --card:#ffffff; --ink:#111417; --muted:#5b6470; --line:#d9dee4; --field:#f7f9fb;
+    --accent:#0f9d47; --accent-soft:#e6f6ec; --accent-text:#0b6b31;
+    --hit:#e8f0fd; --hit-ink:#1550a8; --warn:#c0261b; --warn-soft:#fdecea; --pre:#8a5a00; --pre-soft:#fff3d6;
+    --post:#1f6fe0; --shelf:#c9d1d9;
+    --shadow:0 1px 2px rgba(0,0,0,.05),0 8px 24px rgba(11,13,15,.08);
+  }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+      --bg:#07090a; --card:#13171a; --ink:#eef2f5; --muted:#9aa4ad; --line:#2a3138; --field:#0f1215;
+      --accent:#22d36b; --accent-soft:#0f2a1b; --accent-text:#7ff0ad;
+      --hit:#13233d; --hit-ink:#8db8ff; --warn:#ff7b6e; --warn-soft:#3a1f1c; --pre:#ffcf6e; --pre-soft:#33280f;
+      --post:#4d8ff0; --shelf:#3a434c;
+      --shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.45);
+    }
+  }
+  :root[data-theme="dark"]{
+    --bg:#07090a; --card:#13171a; --ink:#eef2f5; --muted:#9aa4ad; --line:#2a3138; --field:#0f1215;
+    --accent:#22d36b; --accent-soft:#0f2a1b; --accent-text:#7ff0ad;
+    --hit:#13233d; --hit-ink:#8db8ff; --warn:#ff7b6e; --warn-soft:#3a1f1c; --pre:#ffcf6e; --pre-soft:#33280f;
+    --post:#4d8ff0; --shelf:#3a434c;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
+  button{font:inherit;color:inherit}
+  .top{background:var(--brand-black);color:#fff;border-bottom:4px solid var(--brand-blue);padding:10px 16px;padding-top:max(10px,env(safe-area-inset-top));display:flex;align-items:center;gap:12px}
+  .top img{width:44px;height:44px;border-radius:50%;flex:none}
+  .top h1{font-size:1.1rem;margin:0;line-height:1.2}
+  .top p{margin:0;color:var(--brand-silver);font-size:.82rem}
+  .top .cuenta{margin-left:auto;color:var(--brand-green);font-size:.82rem;text-align:right;white-space:nowrap}
+
+  .app{display:grid;grid-template-columns:minmax(330px,400px) minmax(0,1fr);gap:16px;padding:16px;max-width:1500px;margin:0 auto;align-items:start}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow)}
+  .busca{display:flex;flex-direction:column;overflow:hidden;position:sticky;top:16px;height:calc(100vh - 100px);height:calc(100dvh - 100px)}
+  .busca-head{padding:14px 14px 10px;border-bottom:1px solid var(--line)}
+  .search{position:relative}
+  .search input{width:100%;font:inherit;font-size:1.05rem;color:var(--ink);background:var(--field);border:1.5px solid var(--line);border-radius:12px;padding:13px 44px 13px 42px;outline:none;-webkit-appearance:none}
+  .search input:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+  .search svg{position:absolute;left:13px;top:50%;transform:translateY(-50%);width:20px;height:20px;color:var(--muted)}
+  .search .x{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:0;background:none;width:36px;height:36px;border-radius:50%;cursor:pointer;color:var(--muted);font-size:1.2rem;display:none}
+  .search.lleno .x{display:block}
+  .chips{display:flex;gap:6px;margin-top:10px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+  .chips::-webkit-scrollbar{display:none}
+  .chip{flex:none;border:1.5px solid var(--line);background:transparent;border-radius:999px;padding:7px 12px;font-size:.88rem;font-weight:600;cursor:pointer;min-height:36px}
+  .chip[aria-pressed="true"]{background:var(--brand-black);border-color:var(--brand-black);color:var(--brand-green)}
+  :root[data-theme="dark"] .chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#04210f}
+  @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#04210f} }
+  .resumen{font-size:.82rem;color:var(--muted);margin:10px 2px 0}
+  .lista{overflow-y:auto;padding:10px;display:grid;gap:10px;align-content:start;flex:1;-webkit-overflow-scrolling:touch}
+  .prod{border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+  .prod h3{font-size:1rem;margin:0 0 2px;line-height:1.25}
+  .meta{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:.8rem;color:var(--muted);margin-bottom:8px}
+  .cod{font-weight:700;color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:6px;padding:1px 6px}
+  .badge{font-weight:700;border-radius:6px;padding:1px 6px;font-size:.74rem}
+  .badge.agot{background:var(--warn-soft);color:var(--warn)}
+  .badge.pre{background:var(--pre-soft);color:var(--pre)}
+  .locs{display:grid;gap:6px}
+  .loc{display:flex;align-items:center;gap:8px;width:100%;text-align:left;border:1.5px solid var(--line);background:var(--field);border-radius:10px;padding:8px 10px;cursor:pointer;min-height:44px}
+  .loc:hover{border-color:var(--accent)}
+  .loc.sel{border-color:var(--accent);background:var(--accent-soft)}
+  .loc .donde{font-weight:700;display:block}
+  .loc .orig{display:block;font-size:.74rem;color:var(--muted);line-height:1.25}
+  .loc .flecha{margin-left:auto;color:var(--muted)}
+  .pz{display:inline-flex;align-items:center;justify-content:center;min-width:34px;height:24px;padding:0 6px;border-radius:6px;font-size:.75rem;font-weight:800;background:var(--brand-black);color:var(--brand-green);flex:none}
+  .pz.DI,.pz.DD{background:#1f6fe0;color:#fff}
+  .pz.F2{background:#0f9d47;color:#fff}
+  .pz.F3{background:#7a3fd1;color:#fff}
+  .pz.COMPLETO{background:#111417;color:#22d36b}
+  .pz.NA{background:var(--line);color:var(--muted)}
+  .vacio{color:var(--muted);text-align:center;padding:30px 10px}
+  .sub{font-size:.8rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin:8px 2px 0}
+  .catalogo{border-style:dashed}
+
+  .detalle{display:grid;gap:16px;align-items:start}
+  @media (min-width:1100px){ .detalle{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)} .detalle .panel:first-of-type{position:sticky;top:16px} }
+  .card-h{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:14px 16px 0}
+  .card-h h2{font-size:1rem;margin:0}
+  .card-h span{font-size:.8rem;color:var(--muted)}
+  .plano{padding:12px 16px 16px}
+  .mapa{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));grid-template-rows:auto auto auto 18px auto 18px auto;gap:8px}
+  .blk{position:relative;border:2px solid var(--line);background:var(--field);border-radius:12px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:6px;min-height:64px;transition:transform .08s}
+  .blk:active{transform:scale(.98)}
+  .blk b{font-size:1.35rem;line-height:1}
+  .blk small{font-size:.72rem;color:var(--muted)}
+  .blk.hit{border-color:var(--brand-blue);background:var(--hit)}
+  .blk.hit b{color:var(--hit-ink)}
+  .blk.sel{border-color:var(--accent);background:var(--accent-soft);box-shadow:0 0 0 3px var(--accent-soft)}
+  .blk.sel b{color:var(--accent-text)}
+  .blk .n{position:absolute;top:-8px;right:-6px;background:var(--brand-blue);color:#fff;font-size:.7rem;font-weight:800;border-radius:999px;padding:1px 7px}
+  .esc{grid-column:9/11;grid-row:3;border:2px dashed var(--line);border-radius:12px;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:.74rem;font-weight:700;letter-spacing:.06em;text-align:center;background:repeating-linear-gradient(0deg,transparent 0 9px,var(--line) 9px 10px)}
+  .pasillo{grid-column:1/13;height:18px;min-height:0;display:flex;align-items:center;justify-content:center;font-size:.68rem;letter-spacing:.2em;color:var(--muted);border-top:1px dashed var(--line);border-bottom:1px dashed var(--line);align-self:center}
+
+  .rack{display:flex;flex-direction:column}
+  .aviso{margin:10px 16px 0;padding:10px 12px;border-radius:12px;background:var(--accent-soft);color:var(--accent-text);font-size:.95rem}
+  .aviso b{font-size:1.15rem}
+  .aviso.gris{background:var(--field);color:var(--muted)}
+  .estante{margin:12px 16px 16px;border-left:6px solid var(--post);border-right:6px solid var(--post);border-radius:4px;padding:0 6px}
+  .lvl{display:grid;grid-template-columns:40px minmax(0,1fr);gap:8px;align-items:center;padding:8px 4px;border-bottom:5px solid var(--shelf);min-height:56px;position:relative}
+  .lvl:last-child{border-bottom-color:var(--post)}
+  .lvl .num{display:flex;flex-direction:column;align-items:center;font-weight:800;font-size:1.1rem;color:var(--muted)}
+  .lvl .num small{font-size:.6rem;font-weight:600;letter-spacing:.04em}
+  .lvl .cont{display:flex;flex-wrap:wrap;gap:6px}
+  .lvl.sel{background:var(--accent-soft);border-radius:8px 8px 0 0}
+  .lvl.sel .num{color:var(--accent-text)}
+  .lvl .aqui{position:absolute;right:6px;top:-9px;background:var(--accent);color:#fff;font-size:.7rem;font-weight:800;padding:2px 8px;border-radius:999px;letter-spacing:.04em}
+  .it{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:4px 8px 4px 4px;font-size:.82rem;cursor:pointer;max-width:100%}
+  .it span.t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .it.sel{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+  .it.hit{border-color:var(--brand-blue)}
+  .lvl .nada{color:var(--muted);font-size:.85rem;font-style:italic}
+  .leyenda{display:flex;flex-wrap:wrap;gap:10px;padding:0 16px 14px;font-size:.78rem;color:var(--muted)}
+  .leyenda span{display:inline-flex;align-items:center;gap:5px}
+  .volver{display:none}
+  .pie{font-size:.75rem;color:var(--muted);text-align:center;padding:0 16px 14px}
+
+  /* iPad vertical y pantallas medianas */
+  @media (max-width:1024px) and (min-width:761px){
+    .app{grid-template-columns:minmax(300px,360px) minmax(0,1fr);gap:12px;padding:12px}
+  }
+  /* Celulares: buscador a pantalla completa y el detalle como hoja que sube */
+  @media (max-width:760px){
+    .app{display:block;padding:0}
+    .busca{border-radius:0;border-left:0;border-right:0;box-shadow:none;position:static;height:auto;overflow:visible;min-height:calc(100vh - 68px)}
+    .busca-head{position:sticky;top:0;background:var(--card);z-index:2}
+    .lista{overflow:visible;padding-bottom:calc(20px + env(safe-area-inset-bottom))}
+    .detalle{position:fixed;inset:0;z-index:20;background:var(--bg);overflow-y:auto;display:block;padding:0 0 calc(20px + env(safe-area-inset-bottom));transform:translateY(100%);transition:transform .25s ease;-webkit-overflow-scrolling:touch}
+    .detalle.abierto{transform:none}
+    .detalle .panel{margin:10px 10px 0;border-radius:14px}
+    .volver{display:flex;align-items:center;gap:8px;position:sticky;top:0;z-index:3;width:100%;border:0;background:var(--brand-black);color:#fff;padding:12px 16px;padding-top:max(12px,env(safe-area-inset-top));font-weight:700;cursor:pointer;text-align:left}
+    .volver span{color:var(--brand-green)}
+    .detalle.abierto{display:flex;flex-direction:column}
+    .detalle .rack{order:2}
+    .detalle .panel:not(.rack){order:3}
+    .aviso{position:sticky;top:calc(46px + env(safe-area-inset-top));z-index:2;box-shadow:0 6px 12px rgba(0,0,0,.08)}
+    .estante{max-height:none;overflow:visible}
+    .rack{overflow:visible}
+    .mapa{gap:6px}
+    .blk{min-height:54px}
+    .blk b{font-size:1.15rem}
+  }
+</style>
+</head>
+<body>
+<header class="top">
+  <img src="__LOGO__" alt="">
+  <div>
+    <h1>Almacén Luxury Skincar's</h1>
+    <p>¿Dónde está el piso? Busca y te muestro el anaquel y el nivel.</p>
+  </div>
+  <div class="cuenta" id="cuenta"></div>
+</header>
+
+<main class="app">
+  <section class="panel busca" aria-label="Buscador">
+    <div class="busca-head">
+      <div class="search" id="searchBox">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="q" type="search" placeholder="Yaris, CM-507, Sorento, 3F…" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" aria-label="Buscar por vehículo o código">
+        <button class="x" id="limpiar" type="button" aria-label="Borrar búsqueda">✕</button>
+      </div>
+      <div class="chips" id="chips" role="group" aria-label="Filtrar por pieza"></div>
+      <p class="resumen" id="resumen"></p>
+    </div>
+    <div class="lista" id="lista"></div>
+  </section>
+
+  <section class="detalle" id="detalle" aria-label="Ubicación en el almacén">
+    <button class="volver" id="volver" type="button">← <span>Volver a la búsqueda</span></button>
+    <div class="panel">
+      <div class="card-h"><h2>Plano del almacén</h2><span>Toca un anaquel para ver qué tiene</span></div>
+      <div class="plano"><div class="mapa" id="mapa"></div></div>
+    </div>
+    <div class="panel rack">
+      <div class="card-h"><h2 id="rackTitulo">Anaquel</h2><span id="rackSub"></span></div>
+      <div class="aviso gris" id="aviso">Busca un producto o toca un anaquel del plano.</div>
+      <div class="estante" id="estante"></div>
+      <div class="leyenda">
+        <span><i class="pz DI">DI</i> Delantero izq.</span>
+        <span><i class="pz DD">DD</i> Delantero der.</span>
+        <span><i class="pz F2">2F</i> 2.ª fila</span>
+        <span><i class="pz F3">3F</i> 3.ª fila</span>
+        <span><i class="pz COMPLETO">JC</i> Juego completo</span>
+      </div>
+      <p class="pie" id="pie"></p>
+    </div>
+  </section>
+</main>
+
+<script>
+/* ===== Datos (se generan desde ALMACEN.xlsx y MODELOS.xlsx con construir.ps1) ===== */
+const DATA = __DATOS__;
+
+/* ===== Configuración del almacén =====
+   NIVEL_1_ABAJO: el nivel 1 es la repisa de abajo (cámbialo a false si el 1 es la de arriba).
+   ANAQUELES: nombre de cada bloque y su lugar en el plano (columnas 1-12, filas del plano). */
+const NIVEL_1_ABAJO = true;
+const ANAQUELES = {
+  A: { nombre: "Anaquel A", col: "4 / 9",  fila: 1 },
+  B: { nombre: "Anaquel B", col: "1 / 5",  fila: 2 },
+  C: { nombre: "Anaquel C", col: "9 / 13", fila: 2 },
+  D: { nombre: "Anaquel D", col: "4 / 9",  fila: 3 },
+  E: { nombre: "Anaquel E", col: "4 / 9",  fila: 5 },
+  F: { nombre: "Anaquel F", col: "1 / 6",  fila: 7 },
+  G: { nombre: "Anaquel G", col: "8 / 13", fila: 7 },
+};
+const PASILLOS = [4, 6]; // filas del plano donde va una franja de pasillo
+
+/* ===== Lectura de los datos ===== */
+const N = s => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toUpperCase().replace(/\s+/g, " ").trim();
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const titulo = s => s.toLowerCase().replace(/(^|[\s\/(-])(\p{L})/gu, (m, a, b) => a + b.toUpperCase())
+  .replace(/\b(Cm|Bk|Sx6|Cx5|Cs35|Cs55|Gx3|Np300|Rav4|Mk2|I10|K3)\b/g, w => w.toUpperCase())
+  .replace(/\bSuv\b/g, "SUV");
+
+const normCod = c => { const m = N(c).match(/\b(CM|BK)-\s*([A-Z]*\d+)/); return m ? m[1] + "-" + m[2] : ""; };
+const limpiaVeh = v => v.replace(/\s+(2F|3F)\b/gi, " ").replace(/\s+\d{4}\s*\+\s*$/, "").replace(/\s+/g, " ").trim();
+const MODELOS = DATA.modelos.map(([veh, filas, cod, anio, est]) => ({ veh: titulo(limpiaVeh(veh)), filas, cod: normCod(cod), anio, est: N(est) }));
+const porCod = {};
+MODELOS.forEach(m => { if (m.cod) (porCod[m.cod] = porCod[m.cod] || []).push(m); });
+
+function partes(t) {
+  return String(t || "").split(/\s+\/\s*|\s*\/\s+|\/(?=\s*(?:DI|DD|2F|3F|CM-)\b)/i)
+    .map(s => s.replace(/\s+/g, " ").trim()).filter(s => s && s !== "|");
+}
+function piezasDe(t) {
+  const T = N(t), s = new Set();
+  if (/AMBOS DELANTEROS/.test(T)) { s.add("DI"); s.add("DD"); }
+  if (/\bDI\b/.test(T)) s.add("DI");
+  if (/\bDD\b/.test(T)) s.add("DD");
+  if (/\b2F\b/.test(T)) s.add("2F");
+  if (/\b3F\b/.test(T)) s.add("3F");
+  if (/COMPLETO/.test(T)) s.add("COMPLETO");
+  return ["DI", "DD", "2F", "3F", "COMPLETO"].filter(p => s.has(p));
+}
+function codigosDe(t) {
+  const T = N(t), c = new Set();
+  for (const m of T.matchAll(/\b(CM|BK)-\s*([A-Z]*\d+)/g)) c.add(m[1] + "-" + m[2]);
+  for (const m of T.matchAll(/\b(?:2F|3F|DI|DD)\s+([56]\d\d)\b/g)) c.add("CM-" + m[1]);
+  return [...c];
+}
+const nombreDe = t => t.replace(/\b(CM|BK)-\s*[A-Z]*\d+/gi, " ")
+  .replace(/\b(AMBOS DELANTEROS|COMPLETO|DI|DD|2F|3F)\b/gi, " ").replace(/(^|\s)\+(?=\s|$)/g, " ").replace(/\s+/g, " ").trim();
+
+const NIVELES = {}; // anaquel -> cantidad de niveles
+const ITEMS = [];
+DATA.anaqueles.forEach(([an, niv, txt]) => {
+  NIVELES[an] = Math.max(NIVELES[an] || 0, niv);
+  partes(txt).forEach(p => {
+    const cods = codigosDe(p);
+    const vehs = cods.flatMap(c => porCod[c] || []);
+    const nombre = titulo(nombreDe(p));
+    const vehNombre = [...new Set(vehs.map(v => v.veh))].join(" / ");
+    ITEMS.push({
+      i: ITEMS.length, an, niv, txt: p, piezas: piezasDe(p), cods, vehs,
+      nombre: vehNombre || nombre || p,
+      clave: cods.length ? cods[0] : "N:" + N(nombre).replace(/\b\d{4}\s*(\+|-\s*\d{4})?/g, "").replace(/\s+/g, " ").trim(),
+      buscar: N([p, nombre, ...vehs.map(v => `${v.veh} ${v.anio} ${v.filas}`)].join(" ")),
+    });
+  });
+});
+const enAlmacen = new Set(ITEMS.flatMap(x => x.cods));
+
+/* ===== Estado ===== */
+const $ = id => document.getElementById(id);
+let filtro = "", selItem = null, selAn = null;
+const PIEZA_CHIPS = [["", "Todas"], ["DI", "DI"], ["DD", "DD"], ["2F", "2F"], ["3F", "3F"], ["COMPLETO", "Completo"]];
+const PIEZA_NOMBRE = { DI: "Delantero izquierdo", DD: "Delantero derecho", "2F": "Segunda fila", "3F": "Tercera fila", COMPLETO: "Juego completo" };
+const pzClase = p => p === "2F" ? "F2" : p === "3F" ? "F3" : p;
+const pzTexto = p => p === "COMPLETO" ? "JC" : p;
+const pzHTML = piezas => piezas.length ? piezas.map(p => `<i class="pz ${pzClase(p)}" title="${PIEZA_NOMBRE[p]}">${pzTexto(p)}</i>`).join("") : `<i class="pz NA" title="Pieza no indicada">—</i>`;
+const nivelTexto = (an, niv) => {
+  const total = NIVELES[an];
+  const desde = NIVEL_1_ABAJO ? (niv === 1 ? "el de abajo" : niv === total ? "el de arriba" : `${niv}.º desde abajo`)
+                              : (niv === 1 ? "el de arriba" : niv === total ? "el de abajo" : `${niv}.º desde arriba`);
+  return desde;
+};
+
+/* ===== Búsqueda ===== */
+function coincide(it, tokens) {
+  if (filtro && !it.piezas.includes(filtro)) return false;
+  return tokens.every(t => it.buscar.includes(t));
+}
+function buscar() {
+  const q = N($("q").value);
+  $("searchBox").classList.toggle("lleno", !!q);
+  const tokens = q ? q.split(" ") : [];
+  const hits = ITEMS.filter(it => coincide(it, tokens));
+  // Agrupa por producto (código o nombre): así un mismo modelo muestra todas sus piezas y dónde está cada una
+  const grupos = new Map();
+  hits.forEach(it => {
+    const g = grupos.get(it.clave) || { clave: it.clave, nombre: it.nombre, cods: new Set(), vehs: [], items: [] };
+    it.cods.forEach(c => g.cods.add(c)); g.vehs.push(...it.vehs); g.items.push(it);
+    if (it.nombre.length > g.nombre.length && !it.cods.length) g.nombre = it.nombre;
+    grupos.set(it.clave, g);
+  });
+  const lista = [...grupos.values()].sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
+  // Modelos del catálogo que coinciden pero no están en ningún anaquel
+  const fuera = tokens.length && !filtro ? MODELOS.filter(m => tokens.every(t => N(`${m.veh} ${m.cod} ${m.anio} ${m.filas}`).includes(t))
+    && !(m.cod && enAlmacen.has(m.cod))
+    && !hits.some(h => N(h.nombre).includes(N(m.veh)) || N(m.veh).includes(N(h.nombre)))) : [];
+
+  pintarLista(lista, fuera, hits.length, tokens.length || filtro);
+  pintarMapa(hits);
+  if (selAn) pintarEstante(hits);
+}
+
+function infoModelo(vehs) {
+  const anios = [...new Set(vehs.map(v => v.anio).filter(Boolean))];
+  const est = vehs.map(v => v.est).find(e => e);
+  return { anios: anios.join(" · "), est };
+}
+function badge(est) {
+  if (!est) return "";
+  if (/AGOTADO/.test(est)) return `<span class="badge agot">AGOTADO</span>`;
+  if (/PRE/.test(est)) return `<span class="badge pre">PRE-VENTA</span>`;
+  return `<span class="badge">${esc(est)}</span>`;
+}
+function pintarLista(grupos, fuera, nHits, hayFiltro) {
+  const L = $("lista");
+  $("resumen").textContent = hayFiltro
+    ? (nHits ? `${grupos.length} producto${grupos.length === 1 ? "" : "s"} en ${nHits} ubicaci${nHits === 1 ? "ón" : "ones"}` : "Sin resultados en el almacén")
+    : `${grupos.length} productos · toca uno para ver dónde está`;
+  let html = grupos.map(g => {
+    const { anios, est } = infoModelo(g.vehs);
+    const cods = [...g.cods].map(c => `<span class="cod">${esc(c)}</span>`).join(" ");
+    const locs = g.items.sort((a, b) => a.an.localeCompare(b.an) || a.niv - b.niv).map(it =>
+      `<button class="loc${selItem === it.i ? " sel" : ""}" data-i="${it.i}" type="button">${pzHTML(it.piezas)}
+        <span><span class="donde">${esc(ANAQUELES[it.an].nombre)} · Nivel ${it.niv}</span><small class="orig">Excel: ${esc(it.txt)}</small></span><span class="flecha">›</span></button>`).join("");
+    return `<article class="prod"><h3>${esc(g.nombre)}</h3>
+      <div class="meta">${cods}${anios ? `<span>${esc(anios)}</span>` : ""}${badge(est)}</div>
+      <div class="locs">${locs}</div></article>`;
+  }).join("");
+  if (fuera.length) {
+    html += `<p class="sub">En el catálogo, pero no figura en el almacén</p>` + fuera.map(m =>
+      `<article class="prod catalogo"><h3>${esc(m.veh)}</h3><div class="meta">${m.cod ? `<span class="cod">${esc(m.cod)}</span>` : ""}<span>${esc(m.filas)}</span>${m.anio ? `<span>${esc(m.anio)}</span>` : ""}${badge(m.est)}</div></article>`).join("");
+  }
+  if (!grupos.length && !fuera.length) html = `<div class="vacio">No encontramos “${esc($("q").value)}”.<br>Prueba con el código (ej. 507) o solo el modelo (ej. yaris).</div>`;
+  L.innerHTML = html;
+}
+
+/* ===== Plano ===== */
+function pintarMapa(hits) {
+  const cuenta = {};
+  const hayBusqueda = !!(N($("q").value) || filtro);
+  if (hayBusqueda) hits.forEach(h => cuenta[h.an] = (cuenta[h.an] || 0) + 1);
+  let html = "";
+  for (const [id, a] of Object.entries(ANAQUELES)) {
+    const n = cuenta[id] || 0;
+    const cls = ["blk", n ? "hit" : "", selAn === id ? "sel" : ""].join(" ");
+    html += `<button class="${cls}" data-an="${id}" type="button" style="grid-column:${a.col};grid-row:${a.fila}" aria-label="${esc(a.nombre)}${n ? `, ${n} resultados` : ""}">
+      ${n ? `<span class="n">${n}</span>` : ""}<b>${id}</b><small>${NIVELES[id] || 0} niveles</small></button>`;
+  }
+  html += `<div class="esc" aria-hidden="true">ESCA-<br>LERAS</div>`;
+  PASILLOS.forEach(f => html += `<div class="pasillo" style="grid-row:${f}" aria-hidden="true">PASILLO</div>`);
+  $("mapa").innerHTML = html;
+}
+
+/* ===== Vista frontal del anaquel ===== */
+function pintarEstante(hits) {
+  const an = selAn, total = NIVELES[an] || 0;
+  const hitSet = new Set((hits || []).map(h => h.i));
+  const hayBusqueda = !!(N($("q").value) || filtro);
+  $("rackTitulo").textContent = ANAQUELES[an].nombre;
+  $("rackSub").textContent = `${total} niveles · nivel 1 ${NIVEL_1_ABAJO ? "abajo" : "arriba"}`;
+  const orden = [...Array(total).keys()].map(k => k + 1);
+  if (NIVEL_1_ABAJO) orden.reverse();
+  $("estante").innerHTML = orden.map(niv => {
+    const items = ITEMS.filter(x => x.an === an && x.niv === niv);
+    const esSel = selItem !== null && ITEMS[selItem].an === an && ITEMS[selItem].niv === niv;
+    const cont = items.length ? items.map(it =>
+      `<button class="it${it.i === selItem ? " sel" : ""}${hayBusqueda && hitSet.has(it.i) ? " hit" : ""}" data-i="${it.i}" type="button" title="${esc(it.txt)}">${pzHTML(it.piezas)}<span class="t">${esc(it.cods[0] || "")}${it.cods[0] ? " · " : ""}${esc(it.nombre)}</span></button>`).join("")
+      : `<span class="nada">Vacío</span>`;
+    return `<div class="lvl${esSel ? " sel" : ""}" id="niv-${niv}">${esSel ? `<span class="aqui">AQUÍ</span>` : ""}
+      <div class="num">${niv}<small>NIVEL</small></div><div class="cont">${cont}</div></div>`;
+  }).join("");
+  const av = $("aviso");
+  if (selItem !== null && ITEMS[selItem].an === an) {
+    const it = ITEMS[selItem];
+    av.className = "aviso";
+    av.innerHTML = `${pzHTML(it.piezas)} <b>${esc(ANAQUELES[an].nombre)} · Nivel ${it.niv}</b> <span>(${nivelTexto(an, it.niv)})</span><br>${esc(it.nombre)}${it.cods.length ? " · " + esc(it.cods.join(", ")) : ""}`;
+  } else {
+    const n = ITEMS.filter(x => x.an === an).length;
+    av.className = "aviso gris";
+    av.textContent = `${n} producto${n === 1 ? "" : "s"} en este anaquel. Toca uno para resaltarlo.`;
+  }
+}
+
+/* ===== Interacción ===== */
+const movil = () => matchMedia("(max-width:760px)").matches;
+function abrirDetalle() { if (movil()) { $("detalle").classList.add("abierto"); $("detalle").scrollTop = 0; document.body.style.overflow = "hidden"; } }
+function cerrarDetalle() { $("detalle").classList.remove("abierto"); document.body.style.overflow = ""; }
+function elegirItem(i, abrir = true) {
+  selItem = i; selAn = ITEMS[i].an;
+  buscar();
+  if (abrir) abrirDetalle();
+  const lvl = $("niv-" + ITEMS[i].niv);
+  if (lvl) setTimeout(() => lvl.scrollIntoView({ behavior: "smooth", block: "center" }), movil() ? 260 : 30);
+}
+function elegirAnaquel(id) {
+  if (selAn !== id) selItem = null;
+  selAn = id; buscar();
+}
+
+$("q").addEventListener("input", () => { buscar(); });
+$("q").addEventListener("keydown", e => {
+  if (e.key === "Enter") { e.preventDefault(); const b = $("lista").querySelector(".loc"); if (b) { $("q").blur(); elegirItem(+b.dataset.i); } }
+});
+$("limpiar").addEventListener("click", () => { $("q").value = ""; buscar(); $("q").focus(); });
+$("lista").addEventListener("click", e => { const b = e.target.closest(".loc"); if (b) elegirItem(+b.dataset.i); });
+$("mapa").addEventListener("click", e => { const b = e.target.closest(".blk"); if (b) elegirAnaquel(b.dataset.an); });
+$("estante").addEventListener("click", e => { const b = e.target.closest(".it"); if (b) elegirItem(+b.dataset.i, false); });
+$("volver").addEventListener("click", cerrarDetalle);
+addEventListener("keydown", e => {
+  if (e.key === "/" && document.activeElement !== $("q")) { e.preventDefault(); cerrarDetalle(); $("q").focus(); }
+  if (e.key === "Escape") cerrarDetalle();
+});
+
+$("chips").innerHTML = PIEZA_CHIPS.map(([v, t]) => `<button class="chip" type="button" data-p="${v}" aria-pressed="${v === filtro}">${t}</button>`).join("");
+$("chips").addEventListener("click", e => {
+  const b = e.target.closest(".chip"); if (!b) return;
+  filtro = b.dataset.p;
+  [...$("chips").children].forEach(c => c.setAttribute("aria-pressed", c.dataset.p === filtro));
+  buscar();
+});
+
+$("cuenta").innerHTML = `${ITEMS.length} ubicaciones<br>${Object.keys(ANAQUELES).length} anaqueles`;
+$("pie").textContent = `Datos del Excel ALMACEN · actualizado ${DATA.fecha}`;
+selAn = "A";
+buscar();
+</script>
+</body>
+</html>
