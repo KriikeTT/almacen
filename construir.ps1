@@ -15,13 +15,13 @@ $aqui = Split-Path -Parent $MyInvocation.MyCommand.Path
 # Anaqueles tal como están dibujados en la hoja ALMACEN:
 # id, columna del número de nivel, columna del contenido, fila inicial, fila final
 $anaqueles = @(
-  @{ id = "A"; num = "D"; txt = "E"; ini = 3;  fin = 11 },
-  @{ id = "B"; num = "B"; txt = "C"; ini = 12; fin = 20 },
-  @{ id = "C"; num = "H"; txt = "I"; ini = 12; fin = 20 },
-  @{ id = "D"; num = "D"; txt = "E"; ini = 21; fin = 29 },
-  @{ id = "E"; num = "D"; txt = "E"; ini = 34; fin = 40 },
-  @{ id = "F"; num = "B"; txt = "C"; ini = 44; fin = 50 },
-  @{ id = "G"; num = "H"; txt = "I"; ini = 44; fin = 50 }
+  @{ id = "G"; num = "D"; txt = "E"; ini = 3;  fin = 11 },   # arriba al centro
+  @{ id = "F"; num = "B"; txt = "C"; ini = 12; fin = 20 },   # izquierda
+  @{ id = "E"; num = "H"; txt = "I"; ini = 12; fin = 20 },   # derecha
+  @{ id = "D"; num = "D"; txt = "E"; ini = 21; fin = 29 },   # junto a las escaleras
+  @{ id = "C"; num = "D"; txt = "E"; ini = 34; fin = 40 },   # tercera fila (3F)
+  @{ id = "B"; num = "B"; txt = "C"; ini = 44; fin = 50 },   # Toyota, abajo a la izquierda
+  @{ id = "A"; num = "H"; txt = "I"; ini = 44; fin = 50 }    # Toyota, abajo a la derecha
 )
 
 function Read-Hoja([string]$xlsx) {

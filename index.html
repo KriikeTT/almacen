@@ -55,6 +55,13 @@
   .search svg{position:absolute;left:13px;top:50%;transform:translateY(-50%);width:20px;height:20px;color:var(--muted)}
   .search .x{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:0;background:none;width:36px;height:36px;border-radius:50%;cursor:pointer;color:var(--muted);font-size:1.2rem;display:none}
   .search.lleno .x{display:block}
+  .search input::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
+  .sug{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:30;margin:0;padding:6px;list-style:none;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 32px rgba(11,13,15,.18);max-height:min(60vh,420px);overflow-y:auto}
+  .sug[hidden]{display:none}
+  .sug button{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;width:100%;text-align:left;border:0;background:none;border-radius:10px;padding:10px 10px;cursor:pointer;min-height:44px;font-size:.98rem}
+  .sug button:hover,.sug button.act{background:var(--accent-soft)}
+  .sug small{flex-basis:100%;font-size:.76rem;color:var(--muted)}
+  .sug mark{background:none;color:var(--accent-text);font-weight:800}
   .chips{display:flex;gap:6px;margin-top:10px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
   .chips::-webkit-scrollbar{display:none}
   .chip{flex:none;border:1.5px solid var(--line);background:transparent;border-radius:999px;padding:7px 12px;font-size:.88rem;font-weight:600;cursor:pointer;min-height:36px}
@@ -173,6 +180,7 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
         <input id="q" type="search" placeholder="Yaris, CM-507, Sorento, 3F…" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" aria-label="Buscar por vehículo o código">
         <button class="x" id="limpiar" type="button" aria-label="Borrar búsqueda">✕</button>
+        <ul class="sug" id="sug" role="listbox" aria-label="Sugerencias" hidden></ul>
       </div>
       <div class="chips" id="chips" role="group" aria-label="Filtrar por pieza"></div>
       <p class="resumen" id="resumen"></p>
@@ -204,20 +212,20 @@
 
 <script>
 /* ===== Datos (se generan desde ALMACEN.xlsx y MODELOS.xlsx con construir.ps1) ===== */
-const DATA = {"fecha":"01/12/2026 12:40","anaqueles":[["A",1,"DD CM-555 / DD CM-535 / DD CM-507 / DD CM-510 / DI CM-559 / DI CM-578 / DI CM-549 / DD CM-563 /DD CM-536"],["A",2,"2F CM-558 / DD+DI CM-579 / 2F CM-550 / DD+DI CM-541 / DI CM-566 / DI CM-560"],["A",3,"DI CM-521 / DI CM-536 / DI CM-506 / DD CM-514 / DD CM-549 / DD CM-559 / DD CM-578/ 2F CM-622 / DD CM-551 / DD CM-622 / DD CM-550"],["A",4,"2F GLORY CM-559 / 2F CM-527"],["A",5,"GLORY 560"],["A",6,"DD CM-520 / COMPLETO CHANGAN CS35 PLUS"],["A",7,"2F CM-514 / CM-551 / 2F CM-510 / 2F CM-520 / 2F CM-578"],["A",8,"GEELY STARRAY COMPLETO / SUZUKI JIMNY COMPLETO / 2F GREAT WALL HAVAL JOLION + DD / 2F CM-592"],["A",9,"NISSAN KICKS COMPLETO"],["B",1,"DI +DD GRAND CRETA /"],["B",2,"DI CM-514 / DI CM-560 / DI CM-573 / 2F CM-573 / DI CM-572 / DI+DD CM-627 /DI CM-563 / DI CM-543 / DI + DD CM-527 / DI+DD CM-544 / DI+DD CM-613 / DD+DI CM-516 / DI CM-551 / DI CM-622 / DI CM-550"],["B",3,"DD CM-573 / DD CM-572"],["B",4,"2F SANTA FE / ELANTRA COMPLETO / 2F CM-560"],["B",5,"I10 COMPLETO / 2F GRAND CRETA"],["B",6,"CRETA COMPLETO / 2F CM-627 / 2F CM-544"],["B",7,"2F MAZDA CX5 DD + DI / 2F CM-543 + DD CM-543 + DI CM-543/ 2F CM- 628"],["B",8,"2F SUZUKI ERTIGA / MITSUBISHI OUTLANDER COMPLETO / 2F CM-613 / 2F CM-516"],["B",9,"2F CM-563 /2F CM-521 / 2F CM-555 / KIA PICANTO COMPLETO"],["C",1,""],["C",2,"2F KIA CERATO COMPLETO"],["C",3,"2F KIA CARENS / 2F KIA PICANTO"],["C",4,"2F KIA SOLUTO CM-538"],["C",5,"HYUNDAI ACCENT 2024+ (1839) COMPLETO"],["C",6,"2F CHANGAN X7 PLUS"],["C",7,"HONDA CITY"],["C",8,"2F CM-579"],["C",9,"2F CM-640 / 2F BK-JD385"],["D",1,"DI CM-558 / DI CM-559 / DD CM-558"],["D",2,"DI + DD KIA K3"],["D",3,"DD CM-625 / DD CM-628 / DD CM-630 / DD CM-640"],["D",4,"DI CM-630 / DI CM-640 / DI CM-520 / DI CM-566"],["D",5,"DI CM-555 / DI CM-535 / DI CM-507 / DI CM-510 / DI CM-625 / DI CM-628"],["D",6,"KIA CERATO DD DI / Kia Picanto DD + DI"],["D",7,"Toyota Yaris 2025+ AMBOS DELANTEROS"],["D",8,"Toyota Yaris 2025+"],["D",9,"Toyota Yaris 2025+"],["E",1,"3F CM-531 / 3F CM-536 / 3F CM-535 /3F AVANZA 2022+ / 3F RUSH 2018 +"],["E",2,"3F CM-541 / 3F CM-558 / 3F SX6 CM-566 / 3F GLORY 560 2018+ / 3F CM-640 / 3F CM-622"],["E",3,"3F KIA CARENS 2023+ / 3F CM-563 / 3F CAPTIVA 2021+ / 3F CM-560 / 3F CM-584"],["E",4,"3F CM-518 / CHANGAN X7 2022+ / 3F CM-567 / 3F GRAND CRETA 2020+/ 3F SANTA FE 2019 - 2023 /MITSUBISHI OUTLANDER"],["E",5,"3F TOYOTA RUSH/TERIOS 2018+ / 3F MITSUBISHI XPANDER CM-550"],["E",6,"3F HYUNDAI GRAND CRETA 2020+ / 3F HYUNDAI SANTA FE 2019-20223"],["E",7,""],["F",1,"Toyota Etios CM-537 / DD+DI CM-534"],["F",2,"2F Toyota Yaris 2025+ / DI CM-533"],["F",3,"Toyota Yaris CM-532"],["F",4,"Toyota Corolla 2020+"],["F",5,"Toyota Corolla 2014-2019"],["F",6,"Toyota Fortuner CM-584"],["F",7,"2F 533 / 2F CM-532"],["G",1,"Toyota Hilux CM-574 / DD CM-533"],["G",2,"2F TOYOTA RUSH/TERIOS 2018 +"],["G",3,"2F TOYOTA RUSH/TERIOS 2018 + / Toyota Avanza CM-535 / Toyota Rush CM-531"],["G",4,"Toyota Avanza CM-536"],["G",5,"Toyota RAV4 CM-506"],["G",6,"Toyota RAV4 CM-522 / CM-547 COMPLETO"],["G",7,"Toyota Yaris Cross CM-574 / 2F CM-534"]],"modelos":[["TOYOTA HILUX TODAS LAS HILUX","2F","CM-507","2016 al 2027 TODAS LAS HILUX",""],["TOYOTA YARIS CROSS","2F","CM-574","2022+ GASOLINERO",""],["TOYOTA YARIS 2007 - 2013","2F","CM-532","2007 al 2013 SOLO SEDAN \"HUEVITO\"",""],["TOYOTA YARIS","2F","CM-533","2014-2022 ENVIDIA",""],["TOYOTA YARIS 2F 2025+","2F","","2025+ SEDAN",""],["TOYOTA RUSH 2017 VERSION MECANICA","3F","CM-531","2018 al 2027 SOLO MECANICO",""],["TOYOTA RUSH/TERIOS","3F","","2018+",""],["TOYOTA RAV4","2F","CM-522","2006 al 2012 MECANICO Y AUTOMATICO",""],["TOYOTA RAV4","2F","CM-547","2013-2018",""],["TOYOTA RAV4","2F","CM-506","2019 al 2025 AUTOMATICO GASOLINERO",""],["TOYOTA AVANZA","3F","CM-536","2012 al 2021",""],["TOYOTA AVANZA","3F","CM-535","2022 al 2027",""],["TOYOTA AVANZA VELOZ","3F","","2022+",""],["TOYOTA ETIOS","2F","CM-537","2015 +",""],["TOYOTA COROLLA","2F","","2014 al 2019",""],["TOYOTA COROLLA","2F","","2020+",""],["TOYOTA FORTUNER","3F","CM-584","2016 al 2020",""],["TOYOTA RAIZE","2F","CM-534","2020+",""],["TOYOTA AGYA","2F","","2012-2020",""],["KIA K3CROSS/ K3 SEDAN","2F","CM-549","2024 al 2027",""],["KIA K3CROSS/ K3 SEDAN","2F","","2024+",""],["KIA SOLUTO","2F","CM-538","2019 al 2027","AGOTADO"],["KIA PICANTO/CROSS 2F 2018+","2F","","2018+",""],["KIA SONET","2F","CM-579","2024+",""],["KIA SORENTO","3F","CM-622","2025+",""],["KIA RIO","2F","CM-627","2006-2010",""],["KIA CERATO","2F","","2013 al 2018",""],["KIA CERATO","2F","CM-625","2019-2023",""],["KIA CARENS 3F 2023+","3F","","2023+","AGOTADO"],["CHEVROLET CAPTIVA 3F","3F","CM-563","2012 al 2019",""],["CHEVROLET CAPTIVA 3F","3F","","2021+",""],["CHEVROLET SAIL","2F","CM-592","2016 al 2020",""],["CHEVROLET GROOVE","2F","CM-521","2019 al 2025 NO RS",""],["NISSAN VERSA","2F","CM-555","2020 al 2027 SOLO NEW VERSA","AGOTADO"],["NISSAN KICKS AUTOMÁTICA","2F","","2022-2027",""],["NISSAN NAVARA / FRONTIER /NP300","2F","CM-510","2015 al 2027 NAVARA / FRONTIER",""],["MAZDA CX5","2F","CM-545","2012 al 2016",""],["MAZDA 3","2F","CM-543","2020 al 2027",""],["MAZDA CX5 2F 2013+","2F","","2013+",""],["DFSK GLORY 500","2F","CM-559","2018 al 2027",""],["DFSK GLORY 560","3F","CM-541","2018 al 2027",""],["DFSK GLORY 580","3F","CM-558","2018 al 2024",""],["DFSK GLORY SX6","3F","CM-566","2021 al 2024 SOLO 7 ASIENTOS",""],["GLORY 560 3F 2018+","3F","","2018+",""],["CHANGAN CS55","2F","CM-520","2017 al 2022 NO PLUS",""],["CHANGAN CS55 PLUS","2F","CM-514","2022 al 2027",""],["CHANGAN ALSVIN","2F","CM-578","2020 al 2027 NORMAL NO PLUS",""],["CHANGAN X7 PLUS/MK2","3F","CM-518","2024+",""],["CHANGAN X7","3F","","2022+",""],["GREAT WALL HAVAL JOLION","2F","CM-575","2020 al 2027 VERSION NORMAL","PRE-VENTA"],["GREAT WALL POER PASSENGER VERSION AUTOMATICO","2F","CM-628","2024+",""],["CHERY TIGO 4/TIGO 4PRO","3F","CM-560","2020 al 2024",""],["CHERY ARRIZO 5 /PRO / MAX","2F","CM-613","2019-2025",""],["CHERY TIGGO 2PRO / PRO MAX","2F","CM-551","2020+",""],["FORD TERRITORY","2F","","2026+",""],["JETOUR X70 / FL / X70 PLUS / SOUEST S07","3F","CM-640","2025+",""],["SUZUKI ERTIGA","3F","CM-567","2018 al 2027 COMPATIBLE CON HIBRIDO",""],["SUZUKI JIMNY AUTOMATICO","2F","","2017-2027",""],["HYUNDAI ELANTRA 2F 2023+","2F","","2023+",""],["HYUNDAI i10 2F 2020+","2F","","2020+",""],["HYUNDAI CRETA 2F 2019+","2F","","2019+","AGOTADO"],["HYUNDAI ACCENT","2F","CM-627","2006-2010",""],["HYUNDAI ACCENT","2F","CM-572","2013 al 2019",""],["HYUNDAI ACCENT","2F","CM-573","2024+",""],["HYUNDAI GRAND CRETA","3F","","2020+",""],["HYUNDAI TUCSON","2F","CM-544","2016-2020",""],["HYUNDAI TUCSON","2F","CM-516","2026+","PRE-VENTA"],["HYUNDAI SANTA FE","3F","","2019 al 2023",""],["GEELY GX3 PRO 2F 2017+","2F","","2017+","AGOTADO"],["GEELY STARRAY ( 4X2 )","2F","","2024+",""],["MITSUBISHI OUTLANDER","3F","","2017-2022",""],["MITSUBISHI XPANDER/CROSS","3F","CM-550","2018+",""],["HONDA CITY","2F","","2022+",""],["RENAULT DUSTER","2F","CM-630","2018+",""],["SUBARU FORESTER","2F","CM-527","2019-2024",""]]};
+const DATA = {"fecha":"01/12/2026 13:18","anaqueles":[["G",1,"DD CM-555 / DD CM-535 / DD CM-507 / DD CM-510 / DI CM-559 / DI CM-578 / DI CM-549 / DD CM-563 /DD CM-536"],["G",2,"2F CM-558 / DD+DI CM-579 / 2F CM-550 / DD+DI CM-541 / DI CM-566 / DI CM-560"],["G",3,"DI CM-521 / DI CM-536 / DI CM-506 / DD CM-514 / DD CM-549 / DD CM-559 / DD CM-578/ 2F CM-622 / DD CM-551 / DD CM-622 / DD CM-550"],["G",4,"2F GLORY CM-559 / 2F CM-527"],["G",5,"GLORY 560"],["G",6,"DD CM-520 / COMPLETO CHANGAN CS35 PLUS"],["G",7,"2F CM-514 / CM-551 / 2F CM-510 / 2F CM-520 / 2F CM-578"],["G",8,"GEELY STARRAY COMPLETO / SUZUKI JIMNY COMPLETO / 2F GREAT WALL HAVAL JOLION + DD / 2F CM-592"],["G",9,"NISSAN KICKS COMPLETO"],["F",1,"DI +DD GRAND CRETA /"],["F",2,"DI CM-514 / DI CM-560 / DI CM-573 / 2F CM-573 / DI CM-572 / DI+DD CM-627 /DI CM-563 / DI CM-543 / DI + DD CM-527 / DI+DD CM-544 / DI+DD CM-613 / DD+DI CM-516 / DI CM-551 / DI CM-622 / DI CM-550"],["F",3,"DD CM-573 / DD CM-572"],["F",4,"2F SANTA FE / ELANTRA COMPLETO / 2F CM-560"],["F",5,"I10 COMPLETO / 2F GRAND CRETA"],["F",6,"CRETA COMPLETO / 2F CM-627 / 2F CM-544"],["F",7,"2F MAZDA CX5 DD + DI / 2F CM-543 + DD CM-543 + DI CM-543/ 2F CM- 628"],["F",8,"2F SUZUKI ERTIGA / MITSUBISHI OUTLANDER COMPLETO / 2F CM-613 / 2F CM-516"],["F",9,"2F CM-563 /2F CM-521 / 2F CM-555 / KIA PICANTO COMPLETO"],["E",1,""],["E",2,"2F KIA CERATO COMPLETO"],["E",3,"2F KIA CARENS / 2F KIA PICANTO"],["E",4,"2F KIA SOLUTO CM-538"],["E",5,"HYUNDAI ACCENT 2024+ (1839) COMPLETO"],["E",6,"2F CHANGAN X7 PLUS"],["E",7,"HONDA CITY"],["E",8,"2F CM-579"],["E",9,"2F CM-640 / 2F BK-JD385"],["D",1,"DI CM-558 / DI CM-559 / DD CM-558"],["D",2,"DI + DD KIA K3"],["D",3,"DD CM-625 / DD CM-628 / DD CM-630 / DD CM-640"],["D",4,"DI CM-630 / DI CM-640 / DI CM-520 / DI CM-566"],["D",5,"DI CM-555 / DI CM-535 / DI CM-507 / DI CM-510 / DI CM-625 / DI CM-628"],["D",6,"KIA CERATO DD DI / Kia Picanto DD + DI"],["D",7,"Toyota Yaris 2025+ AMBOS DELANTEROS"],["D",8,"Toyota Yaris 2025+"],["D",9,"Toyota Yaris 2025+"],["C",1,"3F CM-531 / 3F CM-536 / 3F CM-535 /3F AVANZA 2022+ / 3F RUSH 2018 +"],["C",2,"3F CM-541 / 3F CM-558 / 3F SX6 CM-566 / 3F GLORY 560 2018+ / 3F CM-640 / 3F CM-622"],["C",3,"3F KIA CARENS 2023+ / 3F CM-563 / 3F CAPTIVA 2021+ / 3F CM-560 / 3F CM-584"],["C",4,"3F CM-518 / CHANGAN X7 2022+ / 3F CM-567 / 3F GRAND CRETA 2020+/ 3F SANTA FE 2019 - 2023 /MITSUBISHI OUTLANDER"],["C",5,"3F TOYOTA RUSH/TERIOS 2018+ / 3F MITSUBISHI XPANDER CM-550"],["C",6,"3F HYUNDAI GRAND CRETA 2020+ / 3F HYUNDAI SANTA FE 2019-20223"],["C",7,""],["B",1,"Toyota Etios CM-537 / DD+DI CM-534"],["B",2,"2F Toyota Yaris 2025+ / DI CM-533"],["B",3,"Toyota Yaris CM-532"],["B",4,"Toyota Corolla 2020+"],["B",5,"Toyota Corolla 2014-2019"],["B",6,"Toyota Fortuner CM-584"],["B",7,"2F 533 / 2F CM-532"],["A",1,"Toyota Hilux CM-574 / DD CM-533"],["A",2,"2F TOYOTA RUSH/TERIOS 2018 +"],["A",3,"2F TOYOTA RUSH/TERIOS 2018 + / Toyota Avanza CM-535 / Toyota Rush CM-531"],["A",4,"Toyota Avanza CM-536"],["A",5,"Toyota RAV4 CM-506"],["A",6,"Toyota RAV4 CM-522 / CM-547 COMPLETO"],["A",7,"Toyota Yaris Cross CM-574 / 2F CM-534"]],"modelos":[["TOYOTA HILUX TODAS LAS HILUX","2F","CM-507","2016 al 2027 TODAS LAS HILUX",""],["TOYOTA YARIS CROSS","2F","CM-574","2022+ GASOLINERO",""],["TOYOTA YARIS 2007 - 2013","2F","CM-532","2007 al 2013 SOLO SEDAN \"HUEVITO\"",""],["TOYOTA YARIS","2F","CM-533","2014-2022 ENVIDIA",""],["TOYOTA YARIS 2F 2025+","2F","","2025+ SEDAN",""],["TOYOTA RUSH 2017 VERSION MECANICA","3F","CM-531","2018 al 2027 SOLO MECANICO",""],["TOYOTA RUSH/TERIOS","3F","","2018+",""],["TOYOTA RAV4","2F","CM-522","2006 al 2012 MECANICO Y AUTOMATICO",""],["TOYOTA RAV4","2F","CM-547","2013-2018",""],["TOYOTA RAV4","2F","CM-506","2019 al 2025 AUTOMATICO GASOLINERO",""],["TOYOTA AVANZA","3F","CM-536","2012 al 2021",""],["TOYOTA AVANZA","3F","CM-535","2022 al 2027",""],["TOYOTA AVANZA VELOZ","3F","","2022+",""],["TOYOTA ETIOS","2F","CM-537","2015 +",""],["TOYOTA COROLLA","2F","","2014 al 2019",""],["TOYOTA COROLLA","2F","","2020+",""],["TOYOTA FORTUNER","3F","CM-584","2016 al 2020",""],["TOYOTA RAIZE","2F","CM-534","2020+",""],["TOYOTA AGYA","2F","","2012-2020",""],["KIA K3CROSS/ K3 SEDAN","2F","CM-549","2024 al 2027",""],["KIA K3CROSS/ K3 SEDAN","2F","","2024+",""],["KIA SOLUTO","2F","CM-538","2019 al 2027","AGOTADO"],["KIA PICANTO/CROSS 2F 2018+","2F","","2018+",""],["KIA SONET","2F","CM-579","2024+",""],["KIA SORENTO","3F","CM-622","2025+",""],["KIA RIO","2F","CM-627","2006-2010",""],["KIA CERATO","2F","","2013 al 2018",""],["KIA CERATO","2F","CM-625","2019-2023",""],["KIA CARENS 3F 2023+","3F","","2023+","AGOTADO"],["CHEVROLET CAPTIVA 3F","3F","CM-563","2012 al 2019",""],["CHEVROLET CAPTIVA 3F","3F","","2021+",""],["CHEVROLET SAIL","2F","CM-592","2016 al 2020",""],["CHEVROLET GROOVE","2F","CM-521","2019 al 2025 NO RS",""],["NISSAN VERSA","2F","CM-555","2020 al 2027 SOLO NEW VERSA","AGOTADO"],["NISSAN KICKS AUTOMÁTICA","2F","","2022-2027",""],["NISSAN NAVARA / FRONTIER /NP300","2F","CM-510","2015 al 2027 NAVARA / FRONTIER",""],["MAZDA CX5","2F","CM-545","2012 al 2016",""],["MAZDA 3","2F","CM-543","2020 al 2027",""],["MAZDA CX5 2F 2013+","2F","","2013+",""],["DFSK GLORY 500","2F","CM-559","2018 al 2027",""],["DFSK GLORY 560","3F","CM-541","2018 al 2027",""],["DFSK GLORY 580","3F","CM-558","2018 al 2024",""],["DFSK GLORY SX6","3F","CM-566","2021 al 2024 SOLO 7 ASIENTOS",""],["GLORY 560 3F 2018+","3F","","2018+",""],["CHANGAN CS55","2F","CM-520","2017 al 2022 NO PLUS",""],["CHANGAN CS55 PLUS","2F","CM-514","2022 al 2027",""],["CHANGAN ALSVIN","2F","CM-578","2020 al 2027 NORMAL NO PLUS",""],["CHANGAN X7 PLUS/MK2","3F","CM-518","2024+",""],["CHANGAN X7","3F","","2022+",""],["GREAT WALL HAVAL JOLION","2F","CM-575","2020 al 2027 VERSION NORMAL","PRE-VENTA"],["GREAT WALL POER PASSENGER VERSION AUTOMATICO","2F","CM-628","2024+",""],["CHERY TIGO 4/TIGO 4PRO","3F","CM-560","2020 al 2024",""],["CHERY ARRIZO 5 /PRO / MAX","2F","CM-613","2019-2025",""],["CHERY TIGGO 2PRO / PRO MAX","2F","CM-551","2020+",""],["FORD TERRITORY","2F","","2026+",""],["JETOUR X70 / FL / X70 PLUS / SOUEST S07","3F","CM-640","2025+",""],["SUZUKI ERTIGA","3F","CM-567","2018 al 2027 COMPATIBLE CON HIBRIDO",""],["SUZUKI JIMNY AUTOMATICO","2F","","2017-2027",""],["HYUNDAI ELANTRA 2F 2023+","2F","","2023+",""],["HYUNDAI i10 2F 2020+","2F","","2020+",""],["HYUNDAI CRETA 2F 2019+","2F","","2019+","AGOTADO"],["HYUNDAI ACCENT","2F","CM-627","2006-2010",""],["HYUNDAI ACCENT","2F","CM-572","2013 al 2019",""],["HYUNDAI ACCENT","2F","CM-573","2024+",""],["HYUNDAI GRAND CRETA","3F","","2020+",""],["HYUNDAI TUCSON","2F","CM-544","2016-2020",""],["HYUNDAI TUCSON","2F","CM-516","2026+","PRE-VENTA"],["HYUNDAI SANTA FE","3F","","2019 al 2023",""],["GEELY GX3 PRO 2F 2017+","2F","","2017+","AGOTADO"],["GEELY STARRAY ( 4X2 )","2F","","2024+",""],["MITSUBISHI OUTLANDER","3F","","2017-2022",""],["MITSUBISHI XPANDER/CROSS","3F","CM-550","2018+",""],["HONDA CITY","2F","","2022+",""],["RENAULT DUSTER","2F","CM-630","2018+",""],["SUBARU FORESTER","2F","CM-527","2019-2024",""]]};
 
 /* ===== Configuración del almacén =====
    NIVEL_1_ABAJO: el nivel 1 es la repisa de abajo (cámbialo a false si el 1 es la de arriba).
    ANAQUELES: nombre de cada bloque y su lugar en el plano (columnas 1-12, filas del plano). */
 const NIVEL_1_ABAJO = true;
 const ANAQUELES = {
-  A: { nombre: "Anaquel A", col: "4 / 9",  fila: 1 },
-  B: { nombre: "Anaquel B", col: "1 / 5",  fila: 2 },
-  C: { nombre: "Anaquel C", col: "9 / 13", fila: 2 },
+  A: { nombre: "Anaquel A", col: "8 / 13", fila: 7 },
+  B: { nombre: "Anaquel B", col: "1 / 6",  fila: 7 },
+  C: { nombre: "Anaquel C", col: "4 / 9",  fila: 5 },
   D: { nombre: "Anaquel D", col: "4 / 9",  fila: 3 },
-  E: { nombre: "Anaquel E", col: "4 / 9",  fila: 5 },
-  F: { nombre: "Anaquel F", col: "1 / 6",  fila: 7 },
-  G: { nombre: "Anaquel G", col: "8 / 13", fila: 7 },
+  E: { nombre: "Anaquel E", col: "9 / 13", fila: 2 },
+  F: { nombre: "Anaquel F", col: "1 / 5",  fila: 2 },
+  G: { nombre: "Anaquel G", col: "4 / 9",  fila: 1 },
 };
 const PASILLOS = [4, 6]; // filas del plano donde va una franja de pasillo
 
@@ -417,11 +425,75 @@ function elegirAnaquel(id) {
   selAn = id; buscar();
 }
 
-$("q").addEventListener("input", () => { buscar(); });
+/* ===== Sugerencias mientras escribes ===== */
+const SUG = (() => {
+  const m = new Map();
+  const add = (texto, cod, sub) => { const k = N(texto); if (k && !m.has(k)) m.set(k, { texto, cod, sub, n: N(`${texto} ${cod || ""}`) }); };
+  const grupos = {};
+  ITEMS.forEach(it => (grupos[it.clave] = grupos[it.clave] || []).push(it));
+  Object.values(grupos).forEach(g => {
+    const piezas = ["DI", "DD", "2F", "3F", "COMPLETO"].filter(p => g.some(x => x.piezas.includes(p)));
+    add(g[0].nombre, g[0].cods[0] || "", `${g.length} ubicaci${g.length === 1 ? "ón" : "ones"}${piezas.length ? " · " + piezas.map(pzTexto).join(", ") : ""}`);
+  });
+  MODELOS.forEach(mo => add(mo.veh, mo.cod, mo.cod && enAlmacen.has(mo.cod) ? "" : "No figura en el almacén"));
+  return [...m.values()];
+})();
+const sug = $("sug");
+let sugRes = [], sugAct = -1;
+const plano = c => c.normalize("NFD").replace(/[̀-ͯ]/g, "").toUpperCase();
+function resaltar(texto, tokens) {
+  const chars = [...texto], norm = chars.map(c => plano(c).charAt(0) || c).join(""), marca = new Array(chars.length).fill(false);
+  tokens.forEach(t => { let p = norm.indexOf(t); if (p >= 0) for (let k = p; k < p + t.length && k < chars.length; k++) marca[k] = true; });
+  return chars.map((c, k) => (marca[k] && !marca[k - 1] ? "<mark>" : "") + esc(c) + (marca[k] && !marca[k + 1] ? "</mark>" : "")).join("");
+}
+function sugerir() {
+  const q = N($("q").value);
+  sugAct = -1;
+  if (!q) { sug.hidden = true; sugRes = []; return; }
+  const tokens = q.split(" ");
+  sugRes = SUG.filter(s => tokens.every(t => s.n.includes(t)))
+    .sort((a, b) => (N(b.texto).startsWith(q) - N(a.texto).startsWith(q)) || (!!b.sub.match(/ubicaci/) - !!a.sub.match(/ubicaci/)) || a.texto.localeCompare(b.texto, "es"))
+    .slice(0, 8);
+  if (!sugRes.length) { sug.hidden = true; return; }
+  sug.innerHTML = sugRes.map((s, k) => `<li><button type="button" role="option" data-k="${k}"><span>${resaltar(s.texto, tokens)}</span>${s.cod ? ` <span class="cod">${esc(s.cod)}</span>` : ""}${s.sub ? `<small>${esc(s.sub)}</small>` : ""}</button></li>`).join("");
+  sug.hidden = false;
+}
+function marcarSug(k) {
+  sugAct = k;
+  [...sug.querySelectorAll("button")].forEach((b, j) => b.classList.toggle("act", j === k));
+  const b = sug.querySelectorAll("button")[k]; if (b) b.scrollIntoView({ block: "nearest" });
+}
+function usarSug(k) {
+  const s = sugRes[k]; if (!s) return;
+  $("q").value = s.texto;
+  sug.hidden = true;
+  buscar();
+  $("q").blur();
+  // Si el modelo tiene una sola ubicación, se muestra de frente
+  const locs = $("lista").querySelectorAll(".loc");
+  if (locs.length === 1) elegirItem(+locs[0].dataset.i);
+}
+sug.addEventListener("mousedown", e => e.preventDefault()); // que el toque no cierre el teclado antes de elegir
+sug.addEventListener("click", e => { const b = e.target.closest("button"); if (b) usarSug(+b.dataset.k); });
+$("q").addEventListener("blur", () => setTimeout(() => { sug.hidden = true; }, 150));
+$("q").addEventListener("focus", () => { if ($("q").value) sugerir(); });
+
+$("q").addEventListener("input", () => { buscar(); sugerir(); });
 $("q").addEventListener("keydown", e => {
-  if (e.key === "Enter") { e.preventDefault(); const b = $("lista").querySelector(".loc"); if (b) { $("q").blur(); elegirItem(+b.dataset.i); } }
+  if (!sug.hidden && sugRes.length && (e.key === "ArrowDown" || e.key === "ArrowUp")) {
+    e.preventDefault();
+    marcarSug((sugAct + (e.key === "ArrowDown" ? 1 : -1) + sugRes.length) % sugRes.length);
+    return;
+  }
+  if (e.key === "Enter") {
+    e.preventDefault();
+    if (!sug.hidden && sugAct >= 0) { usarSug(sugAct); return; }
+    sug.hidden = true;
+    const b = $("lista").querySelector(".loc"); if (b) { $("q").blur(); elegirItem(+b.dataset.i); }
+  }
+  if (e.key === "Escape") sug.hidden = true;
 });
-$("limpiar").addEventListener("click", () => { $("q").value = ""; buscar(); $("q").focus(); });
+$("limpiar").addEventListener("click", () => { $("q").value = ""; buscar(); sugerir(); $("q").focus(); });
 $("lista").addEventListener("click", e => { const b = e.target.closest(".loc"); if (b) elegirItem(+b.dataset.i); });
 $("mapa").addEventListener("click", e => { const b = e.target.closest(".blk"); if (b) elegirAnaquel(b.dataset.an); });
 $("estante").addEventListener("click", e => { const b = e.target.closest(".it"); if (b) elegirItem(+b.dataset.i, false); });
@@ -441,7 +513,7 @@ $("chips").addEventListener("click", e => {
 
 $("cuenta").innerHTML = `${ITEMS.length} ubicaciones<br>${Object.keys(ANAQUELES).length} anaqueles`;
 $("pie").textContent = `Datos del Excel ALMACEN · actualizado ${DATA.fecha}`;
-selAn = "A";
+selAn = "G";
 buscar();
 </script>
 </body>

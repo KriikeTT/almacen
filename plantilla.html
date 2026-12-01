@@ -55,6 +55,13 @@
   .search svg{position:absolute;left:13px;top:50%;transform:translateY(-50%);width:20px;height:20px;color:var(--muted)}
   .search .x{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:0;background:none;width:36px;height:36px;border-radius:50%;cursor:pointer;color:var(--muted);font-size:1.2rem;display:none}
   .search.lleno .x{display:block}
+  .search input::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
+  .sug{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:30;margin:0;padding:6px;list-style:none;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 32px rgba(11,13,15,.18);max-height:min(60vh,420px);overflow-y:auto}
+  .sug[hidden]{display:none}
+  .sug button{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;width:100%;text-align:left;border:0;background:none;border-radius:10px;padding:10px 10px;cursor:pointer;min-height:44px;font-size:.98rem}
+  .sug button:hover,.sug button.act{background:var(--accent-soft)}
+  .sug small{flex-basis:100%;font-size:.76rem;color:var(--muted)}
+  .sug mark{background:none;color:var(--accent-text);font-weight:800}
   .chips{display:flex;gap:6px;margin-top:10px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
   .chips::-webkit-scrollbar{display:none}
   .chip{flex:none;border:1.5px solid var(--line);background:transparent;border-radius:999px;padding:7px 12px;font-size:.88rem;font-weight:600;cursor:pointer;min-height:36px}
@@ -173,6 +180,7 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
         <input id="q" type="search" placeholder="Yaris, CM-507, Sorento, 3F…" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" aria-label="Buscar por vehículo o código">
         <button class="x" id="limpiar" type="button" aria-label="Borrar búsqueda">✕</button>
+        <ul class="sug" id="sug" role="listbox" aria-label="Sugerencias" hidden></ul>
       </div>
       <div class="chips" id="chips" role="group" aria-label="Filtrar por pieza"></div>
       <p class="resumen" id="resumen"></p>
@@ -211,13 +219,13 @@ const DATA = __DATOS__;
    ANAQUELES: nombre de cada bloque y su lugar en el plano (columnas 1-12, filas del plano). */
 const NIVEL_1_ABAJO = true;
 const ANAQUELES = {
-  A: { nombre: "Anaquel A", col: "4 / 9",  fila: 1 },
-  B: { nombre: "Anaquel B", col: "1 / 5",  fila: 2 },
-  C: { nombre: "Anaquel C", col: "9 / 13", fila: 2 },
+  A: { nombre: "Anaquel A", col: "8 / 13", fila: 7 },
+  B: { nombre: "Anaquel B", col: "1 / 6",  fila: 7 },
+  C: { nombre: "Anaquel C", col: "4 / 9",  fila: 5 },
   D: { nombre: "Anaquel D", col: "4 / 9",  fila: 3 },
-  E: { nombre: "Anaquel E", col: "4 / 9",  fila: 5 },
-  F: { nombre: "Anaquel F", col: "1 / 6",  fila: 7 },
-  G: { nombre: "Anaquel G", col: "8 / 13", fila: 7 },
+  E: { nombre: "Anaquel E", col: "9 / 13", fila: 2 },
+  F: { nombre: "Anaquel F", col: "1 / 5",  fila: 2 },
+  G: { nombre: "Anaquel G", col: "4 / 9",  fila: 1 },
 };
 const PASILLOS = [4, 6]; // filas del plano donde va una franja de pasillo
 
@@ -417,11 +425,75 @@ function elegirAnaquel(id) {
   selAn = id; buscar();
 }
 
-$("q").addEventListener("input", () => { buscar(); });
+/* ===== Sugerencias mientras escribes ===== */
+const SUG = (() => {
+  const m = new Map();
+  const add = (texto, cod, sub) => { const k = N(texto); if (k && !m.has(k)) m.set(k, { texto, cod, sub, n: N(`${texto} ${cod || ""}`) }); };
+  const grupos = {};
+  ITEMS.forEach(it => (grupos[it.clave] = grupos[it.clave] || []).push(it));
+  Object.values(grupos).forEach(g => {
+    const piezas = ["DI", "DD", "2F", "3F", "COMPLETO"].filter(p => g.some(x => x.piezas.includes(p)));
+    add(g[0].nombre, g[0].cods[0] || "", `${g.length} ubicaci${g.length === 1 ? "ón" : "ones"}${piezas.length ? " · " + piezas.map(pzTexto).join(", ") : ""}`);
+  });
+  MODELOS.forEach(mo => add(mo.veh, mo.cod, mo.cod && enAlmacen.has(mo.cod) ? "" : "No figura en el almacén"));
+  return [...m.values()];
+})();
+const sug = $("sug");
+let sugRes = [], sugAct = -1;
+const plano = c => c.normalize("NFD").replace(/[̀-ͯ]/g, "").toUpperCase();
+function resaltar(texto, tokens) {
+  const chars = [...texto], norm = chars.map(c => plano(c).charAt(0) || c).join(""), marca = new Array(chars.length).fill(false);
+  tokens.forEach(t => { let p = norm.indexOf(t); if (p >= 0) for (let k = p; k < p + t.length && k < chars.length; k++) marca[k] = true; });
+  return chars.map((c, k) => (marca[k] && !marca[k - 1] ? "<mark>" : "") + esc(c) + (marca[k] && !marca[k + 1] ? "</mark>" : "")).join("");
+}
+function sugerir() {
+  const q = N($("q").value);
+  sugAct = -1;
+  if (!q) { sug.hidden = true; sugRes = []; return; }
+  const tokens = q.split(" ");
+  sugRes = SUG.filter(s => tokens.every(t => s.n.includes(t)))
+    .sort((a, b) => (N(b.texto).startsWith(q) - N(a.texto).startsWith(q)) || (!!b.sub.match(/ubicaci/) - !!a.sub.match(/ubicaci/)) || a.texto.localeCompare(b.texto, "es"))
+    .slice(0, 8);
+  if (!sugRes.length) { sug.hidden = true; return; }
+  sug.innerHTML = sugRes.map((s, k) => `<li><button type="button" role="option" data-k="${k}"><span>${resaltar(s.texto, tokens)}</span>${s.cod ? ` <span class="cod">${esc(s.cod)}</span>` : ""}${s.sub ? `<small>${esc(s.sub)}</small>` : ""}</button></li>`).join("");
+  sug.hidden = false;
+}
+function marcarSug(k) {
+  sugAct = k;
+  [...sug.querySelectorAll("button")].forEach((b, j) => b.classList.toggle("act", j === k));
+  const b = sug.querySelectorAll("button")[k]; if (b) b.scrollIntoView({ block: "nearest" });
+}
+function usarSug(k) {
+  const s = sugRes[k]; if (!s) return;
+  $("q").value = s.texto;
+  sug.hidden = true;
+  buscar();
+  $("q").blur();
+  // Si el modelo tiene una sola ubicación, se muestra de frente
+  const locs = $("lista").querySelectorAll(".loc");
+  if (locs.length === 1) elegirItem(+locs[0].dataset.i);
+}
+sug.addEventListener("mousedown", e => e.preventDefault()); // que el toque no cierre el teclado antes de elegir
+sug.addEventListener("click", e => { const b = e.target.closest("button"); if (b) usarSug(+b.dataset.k); });
+$("q").addEventListener("blur", () => setTimeout(() => { sug.hidden = true; }, 150));
+$("q").addEventListener("focus", () => { if ($("q").value) sugerir(); });
+
+$("q").addEventListener("input", () => { buscar(); sugerir(); });
 $("q").addEventListener("keydown", e => {
-  if (e.key === "Enter") { e.preventDefault(); const b = $("lista").querySelector(".loc"); if (b) { $("q").blur(); elegirItem(+b.dataset.i); } }
+  if (!sug.hidden && sugRes.length && (e.key === "ArrowDown" || e.key === "ArrowUp")) {
+    e.preventDefault();
+    marcarSug((sugAct + (e.key === "ArrowDown" ? 1 : -1) + sugRes.length) % sugRes.length);
+    return;
+  }
+  if (e.key === "Enter") {
+    e.preventDefault();
+    if (!sug.hidden && sugAct >= 0) { usarSug(sugAct); return; }
+    sug.hidden = true;
+    const b = $("lista").querySelector(".loc"); if (b) { $("q").blur(); elegirItem(+b.dataset.i); }
+  }
+  if (e.key === "Escape") sug.hidden = true;
 });
-$("limpiar").addEventListener("click", () => { $("q").value = ""; buscar(); $("q").focus(); });
+$("limpiar").addEventListener("click", () => { $("q").value = ""; buscar(); sugerir(); $("q").focus(); });
 $("lista").addEventListener("click", e => { const b = e.target.closest(".loc"); if (b) elegirItem(+b.dataset.i); });
 $("mapa").addEventListener("click", e => { const b = e.target.closest(".blk"); if (b) elegirAnaquel(b.dataset.an); });
 $("estante").addEventListener("click", e => { const b = e.target.closest(".it"); if (b) elegirItem(+b.dataset.i, false); });
@@ -441,7 +513,7 @@ $("chips").addEventListener("click", e => {
 
 $("cuenta").innerHTML = `${ITEMS.length} ubicaciones<br>${Object.keys(ANAQUELES).length} anaqueles`;
 $("pie").textContent = `Datos del Excel ALMACEN · actualizado ${DATA.fecha}`;
-selAn = "A";
+selAn = "G";
 buscar();
 </script>
 </body>
