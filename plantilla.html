@@ -128,8 +128,14 @@
   .lvl .aqui{position:absolute;right:6px;top:-9px;background:var(--accent);color:#fff;font-size:.7rem;font-weight:800;padding:2px 8px;border-radius:999px;letter-spacing:.04em}
   .it{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:4px 8px 4px 4px;font-size:.82rem;cursor:pointer;max-width:100%}
   .it span.t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .it.sel{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
-  .it.hit{border-color:var(--brand-blue)}
+  /* Lo que coincide con la búsqueda se pinta entero; lo elegido, en verde */
+  .lvl.hitlvl{background:var(--hit);border-radius:8px 8px 0 0}
+  .lvl.hitlvl .num{color:var(--hit-ink)}
+  .it.hit{background:var(--brand-blue);border-color:var(--brand-blue);color:#fff;font-weight:700}
+  .it.sel{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700;box-shadow:0 0 0 3px var(--accent-soft)}
+  .it.hit .pz,.it.sel .pz{box-shadow:0 0 0 1.5px #fff}
+  .lvl.sel{background:var(--accent-soft);outline:2px solid var(--accent);outline-offset:-2px}
+  .lvl .aqui.azul{background:var(--brand-blue)}
   .lvl .nada{color:var(--muted);font-size:.85rem;font-style:italic}
   .leyenda{display:flex;flex-wrap:wrap;gap:10px;padding:0 16px 14px;font-size:.78rem;color:var(--muted)}
   .leyenda span{display:inline-flex;align-items:center;gap:5px}
@@ -391,10 +397,11 @@ function pintarEstante(hits) {
   $("estante").innerHTML = orden.map(niv => {
     const items = ITEMS.filter(x => x.an === an && x.niv === niv);
     const esSel = selItem !== null && ITEMS[selItem].an === an && ITEMS[selItem].niv === niv;
+    const esHit = hayBusqueda && items.some(it => hitSet.has(it.i));
     const cont = items.length ? items.map(it =>
       `<button class="it${it.i === selItem ? " sel" : ""}${hayBusqueda && hitSet.has(it.i) ? " hit" : ""}" data-i="${it.i}" type="button" title="${esc(it.txt)}">${pzHTML(it.piezas)}<span class="t">${esc(it.cods[0] || "")}${it.cods[0] ? " · " : ""}${esc(it.nombre)}</span></button>`).join("")
       : `<span class="nada">Vacío</span>`;
-    return `<div class="lvl${esSel ? " sel" : ""}" id="niv-${niv}">${esSel ? `<span class="aqui">AQUÍ</span>` : ""}
+    return `<div class="lvl${esSel ? " sel" : esHit ? " hitlvl" : ""}" id="niv-${niv}">${esSel ? `<span class="aqui">AQUÍ</span>` : esHit ? `<span class="aqui azul">AQUÍ</span>` : ""}
       <div class="num">${niv}<small>NIVEL</small></div><div class="cont">${cont}</div></div>`;
   }).join("");
   const av = $("aviso");
@@ -404,8 +411,14 @@ function pintarEstante(hits) {
     av.innerHTML = `${pzHTML(it.piezas)} <b>${esc(ANAQUELES[an].nombre)} · Nivel ${it.niv}</b> <span>(${nivelTexto(an, it.niv)})</span><br>${esc(it.nombre)}${it.cods.length ? " · " + esc(it.cods.join(", ")) : ""}`;
   } else {
     const n = ITEMS.filter(x => x.an === an).length;
-    av.className = "aviso gris";
-    av.textContent = `${n} producto${n === 1 ? "" : "s"} en este anaquel. Toca uno para resaltarlo.`;
+    const nivHit = hayBusqueda ? [...new Set(ITEMS.filter(x => x.an === an && hitSet.has(x.i)).map(x => x.niv))].sort((a, b) => a - b) : [];
+    if (nivHit.length) {
+      av.className = "aviso";
+      av.innerHTML = `<b>Lo que buscas está en el nivel ${nivHit.join(", ")}</b> de ${esc(ANAQUELES[an].nombre)} (resaltado en azul).`;
+    } else {
+      av.className = "aviso gris";
+      av.textContent = hayBusqueda ? `Lo que buscas no está en ${ANAQUELES[an].nombre}.` : `${n} producto${n === 1 ? "" : "s"} en este anaquel. Toca uno para resaltarlo.`;
+    }
   }
 }
 
@@ -423,6 +436,8 @@ function elegirItem(i, abrir = true) {
 function elegirAnaquel(id) {
   if (selAn !== id) selItem = null;
   selAn = id; buscar();
+  const lvl = $("estante").querySelector(".lvl.sel, .lvl.hitlvl");
+  if (lvl) setTimeout(() => lvl.scrollIntoView({ behavior: "smooth", block: "center" }), 30);
 }
 
 /* ===== Sugerencias mientras escribes ===== */
@@ -465,13 +480,13 @@ function marcarSug(k) {
 }
 function usarSug(k) {
   const s = sugRes[k]; if (!s) return;
-  $("q").value = s.texto;
+  $("q").value = s.cod ? `${s.texto} ${s.cod}` : s.texto; // con el código, solo ese modelo
   sug.hidden = true;
   buscar();
   $("q").blur();
-  // Si el modelo tiene una sola ubicación, se muestra de frente
-  const locs = $("lista").querySelectorAll(".loc");
-  if (locs.length === 1) elegirItem(+locs[0].dataset.i);
+  // Se abre de frente la primera ubicación del modelo elegido (las demás quedan resaltadas en azul)
+  const loc = $("lista").querySelector(".loc");
+  if (loc) elegirItem(+loc.dataset.i);
 }
 sug.addEventListener("mousedown", e => e.preventDefault()); // que el toque no cierre el teclado antes de elegir
 sug.addEventListener("click", e => { const b = e.target.closest("button"); if (b) usarSug(+b.dataset.k); });
