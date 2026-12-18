@@ -1,4 +1,4 @@
-<#
+﻿<#
   Genera almacen\index.html a partir de los Excel ALMACEN.xlsx y MODELOS.xlsx.
   Uso:
     powershell -ExecutionPolicy Bypass -File construir.ps1
@@ -75,9 +75,22 @@ foreach ($q in $anaqueles) {
 $mods = New-Object System.Collections.Generic.List[string]
 $ultimo = 0
 foreach ($k in $m.Keys) { if ($k -match '^[A-Z]+(\d+)$' -and [int]$Matches[1] -gt $ultimo) { $ultimo = [int]$Matches[1] } }
-for ($r = 4; $r -le $ultimo; $r++) {
-  $veh = $m["C$r"]; if (-not $veh) { continue }
-  $fil = [string]$m["D$r"]; $cod = [string]$m["E$r"]; $anio = [string]$m["H$r"]; $est = [string]$m["I$r"]
+# Columnas por el nombre del encabezado (VEHICULO, FILAS, MODELO, AÑO, PRECIO): siguen funcionando si se mueven o se borran columnas
+$col = @{}; $fila0 = 0
+for ($r = 1; $r -le [Math]::Min(15, $ultimo) -and -not $fila0; $r++) {
+  foreach ($k in @($m.Keys | Where-Object { $_ -match "^([A-Z]+)$r$" })) {
+    $t = ([string]$m[$k]).Normalize([Text.NormalizationForm]::FormD) -replace '\p{Mn}', '' -replace '\s+', ' '
+    $t = $t.Trim().ToUpper(); $letra = $k -replace '\d', ''
+    if ($t -match '^VEHICULO') { $col.veh = $letra } elseif ($t -match '^FILAS?$') { $col.fil = $letra } elseif ($t -match '^(MODELO|CODIGO)') { $col.cod = $letra }
+    elseif ($t -match '^A.?O') { $col.anio = $letra } elseif ($t -match '^(PRECIO|ESTADO)') { $col.est = $letra }
+  }
+  if ($col.veh) { $fila0 = $r }
+}
+$faltan = @('veh', 'fil', 'cod', 'anio', 'est') | Where-Object { -not $col[$_] }
+if ($faltan) { throw "MODELOS.xlsx: no encuentro los encabezados VEHICULO, FILAS, MODELO, AÑO y PRECIO (faltan: $($faltan -join ', '))." }
+for ($r = $fila0 + 1; $r -le $ultimo; $r++) {
+  $veh = $m["$($col.veh)$r"]; if (-not $veh) { continue }
+  $fil = [string]$m["$($col.fil)$r"]; $cod = [string]$m["$($col.cod)$r"]; $anio = [string]$m["$($col.anio)$r"]; $est = [string]$m["$($col.est)$r"]
   if ($fil -notmatch '^(2F|3F)$' -and $cod -notmatch '^CM-') { continue }   # solo pisos (no correlluvias ni pisaderas)
   if ($est -match '^[\d.,\s]+$') { $est = "" }
   $mods.Add("[" + (J $veh) + "," + (J $fil) + "," + (J $cod) + "," + (J $anio) + "," + (J $est) + "]")
