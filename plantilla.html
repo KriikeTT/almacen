@@ -294,7 +294,7 @@ function piezasDe(t) {
 function codigosDe(t) {
   const T = N(t), c = new Set();
   for (const m of T.matchAll(/\b(CM|BK)-\s*([A-Z]*\d+)/g)) c.add(m[1] + "-" + m[2]);
-  for (const m of T.matchAll(/\b(?:2F|3F|DI|DD)\s+([56]\d\d)\b/g)) c.add("CM-" + m[1]);
+  for (const m of T.matchAll(/\b(?:2F|3F|DI|DD)(?:\s+|-)([56]\d\d)\b/g)) c.add("CM-" + m[1]);
   return [...c];
 }
 const nombreDe = t => t.replace(/\b(CM|BK)-\s*[A-Z]*\d+/gi, " ")
