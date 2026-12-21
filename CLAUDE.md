@@ -22,7 +22,7 @@ Cloudflare solo tiene el DNS (CNAME `almacen`, "solo DNS"); no hay Worker. No bo
 
 ## Pendiente
 
-- Nada pendiente. El 19/12/2026 la web coincidía con los Excel.
+- Nada pendiente. El 21/12/2026 la web coincidía con los Excel.
 
 ## Regla para Claude (siempre)
 
@@ -34,6 +34,7 @@ Cloudflare solo tiene el DNS (CNAME `almacen`, "solo DNS"); no hay Worker. No bo
 ## Historial de cambios
 
 <!-- historial: lo más nuevo arriba -->
+- 21/12/2026 — Anaqueles reordenados según ALMACEN.xlsx (20/12) y lista de modelos: nuevos Changan CS35 Plus y Hyundai Accent 2024+; Tucson CM-516 disponible
 - 19/12/2026 — Se crea este CLAUDE.md con el contexto del proyecto para trabajar también desde la laptop
 - 18/12/2026 — Corregir Triton L200 (Mitsubishi), CR-V 2012-2016 y CX-30 CM-546
 - 17/12/2026 — Almacen: DI + DD Santa Fe (17/12/2026)
