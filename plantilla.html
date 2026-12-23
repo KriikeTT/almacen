@@ -260,7 +260,13 @@ const RUIDO = /\b(TODAS|LAS|VERSION|MECANICA|MECANICO|AUTOMATICO|AUTOMATICA|PASS
 const palabras = s => [...new Set(N(s).replace(/K3CROSS/g, "K3 CROSS").replace(/[\/()+,-]/g, " ").split(" ").filter(w => w && !/^(19|20)\d\d$/.test(w)))];
 // Núcleo = palabras antes del primer "/" (lo que va después son variantes: no restan si faltan)
 const NUCLEO = MODELOS.map(m => palabras(N(m.veh).split("/")[0].replace(MARCAS, " ").replace(RUIDO, " ")));
+// Pisos sin código que se llaman casi igual que uno con código (son de otro proveedor): van siempre al modelo SIN código
+const SIN_CODIGO = [[/\bX7\b/, /^CHANGAN X7$/], [/\bAVANZA\b.*\b2022\b/, /^TOYOTA AVANZA VELOZ$/]];
 function modeloPorNombre(txt) {
+  for (const [enExcel, enModelos] of SIN_CODIGO) {
+    const m = enExcel.test(N(txt)) && MODELOS.find(x => !x.cod && enModelos.test(N(x.veh)));
+    if (m) return m;
+  }
   const w = new Set(palabras(txt)), anio = (N(txt).match(/\b((?:19|20)\d\d)\b/) || [])[1];
   const tercera = /\b3F\b/.test(N(txt));
   let mejor = null;
@@ -308,6 +314,8 @@ DATA.anaqueles.forEach(([an, niv, txt]) => {
     const cods = codigosDe(p);
     let vehs = cods.flatMap(c => porCod[c] || []), porNombre = null;
     if (!vehs.length && !cods.length) { porNombre = modeloPorNombre(p); if (porNombre) { vehs = [porNombre]; if (porNombre.cod) cods.push(porNombre.cod); } }
+    // El mismo código y pieza escrito dos veces en el mismo nivel se muestra una sola vez
+    if (cods.length && ITEMS.some(x => x.an === an && x.niv === niv && x.cods.join() === cods.join() && x.piezas.join() === piezasDe(p).join())) return;
     const nombre = titulo(nombreDe(p));
     const vehNombre = [...new Set(vehs.map(v => v.nombre))].join(" / ");
     ITEMS.push({
