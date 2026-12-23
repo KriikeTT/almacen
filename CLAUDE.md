@@ -22,7 +22,7 @@ Cloudflare solo tiene el DNS (CNAME `almacen`, "solo DNS"); no hay Worker. No bo
 
 ## Pendiente
 
-- Nada pendiente. El 21/12/2026 la web coincidía con los Excel.
+- Nada pendiente. El 23/12/2026 la web coincidía con los Excel.
 
 ## Regla para Claude (siempre)
 
@@ -34,6 +34,7 @@ Cloudflare solo tiene el DNS (CNAME `almacen`, "solo DNS"); no hay Worker. No bo
 ## Historial de cambios
 
 <!-- historial: lo más nuevo arriba -->
+- 23/12/2026 — Anaqueles reordenados según ALMACEN.xlsx (22/12) y lista de modelos regenerada con MODELOS 23/12
 - 23/12/2026 — Lista de modelos actualizada (MODELOS 23/12): agotados Rush mecánico CM-531, Picanto, Mazda CX5, Changan X7 Plus CM-518 y Elantra CM-554. Anaqueles sin cambios (no se leyó ALMACEN.xlsx)
 - 21/12/2026 — Anaqueles reordenados según ALMACEN.xlsx (20/12) y lista de modelos: nuevos Changan CS35 Plus y Hyundai Accent 2024+; Tucson CM-516 disponible
 - 19/12/2026 — Se crea este CLAUDE.md con el contexto del proyecto para trabajar también desde la laptop
