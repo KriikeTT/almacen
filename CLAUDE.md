@@ -13,7 +13,8 @@ vista frontal. Pensado para iPad y celular. No muestra precios.
 - `construir.ps1`: lee `ALMACEN.xlsx` (dibujo de los 7 anaqueles) y `MODELOS.xlsx` del Escritorio de OneDrive y genera `index.html`. También usa el logo de `..\shalom-form\img-logo.txt`.
 - El rango de celdas de cada anaquel está al inicio de `construir.ps1`; la posición y `NIVEL_1_ABAJO`, al inicio del script de `plantilla.html`.
 - MODELOS.xlsx necesita los encabezados VEHICULO, FILAS, MODELO, AÑO y PRECIO, en cualquier orden. Si sale "0 modelos" o un error de encabezados, revisar esa fila.
-- Los pisos sin código se relacionan por nombre y año (`modeloPorNombre`). Si uno se parece a otro con código (Changan X7, Avanza 2022+), se fija en `SIN_CODIGO` de `plantilla.html` para que no tome el código ajeno. Un código que no esté en MODELOS sale sin nombre: avisar al usuario cuál falta.
+- Los pisos sin código se relacionan por nombre y año (`modeloPorNombre`). Con código CM es un proveedor y sin código es otro: nunca se mezclan, y lo que no trae código solo se busca entre los modelos sin código de MODELOS.
+- El nombre muestra el año completo, tal cual está escrito en MODELOS.
 
 ## Cómo se despliega
 
@@ -34,6 +35,7 @@ Cloudflare solo tiene el DNS (CNAME `almacen`, "solo DNS"); no hay Worker. No bo
 ## Historial de cambios
 
 <!-- historial: lo más nuevo arriba -->
+- 24/12/2026 — Pisos con y sin código siempre separados (son de proveedores distintos), también en las sugerencias; año completo tal cual MODELOS; se muestra todo lo escrito en el Excel, sin quitar repetidos
 - 23/12/2026 — Changan X7 y Avanza 2022+ sin código ya no salen como CM-518 (agotado) ni CM-535; sin repetidos en un mismo nivel; Excel de las 16:57 (Changan X7 Plus completo en E6)
 - 23/12/2026 — Anaqueles reordenados según ALMACEN.xlsx (22/12) y lista de modelos regenerada con MODELOS 23/12
 - 23/12/2026 — Lista de modelos actualizada (MODELOS 23/12): agotados Rush mecánico CM-531, Picanto, Mazda CX5, Changan X7 Plus CM-518 y Elantra CM-554. Anaqueles sin cambios (no se leyó ALMACEN.xlsx)
